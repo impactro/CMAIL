@@ -1,5 +1,20 @@
 # Apresentação CUI
 
+## Linha oficial —17/11/2026
+
+Fábio confirmou `CUI` como branch de desenvolvimento e empacotamento do CMAIL,
+assim como dos demais produtos de interface da linha CUI. O checkout local
+passou de `main` para `CUI`, acompanhando `origin/CUI` em5d52030. `main`9841af2
+é ancestral dessa revisão; seus commits estão incluídos, sem merge adicional.
+Os12testes sintéticos de distribuição CUI passaram. Nenhum pacote instalado,
+serviço, conta de e-mail ou autenticação foi alterado por essa seleção de fonte.
+
+Na consulta remota, o branch padrão do GitHub ainda era `main`. A atualização
+desse padrão permanece pendente: o GitHub CLI deste host não está autenticado.
+Isso não impede o checkout local nem a seleção explícita de `CUI` para o corte.
+
+## Integração existente
+
 26.11.7b atualiza o snapshot compartilhado para CUI26.11.7e e revalida a
 apresentação. OAuth, provedores, estado e autorização de envio não mudam.
 

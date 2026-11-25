@@ -4,6 +4,12 @@
 <!-- CRANIA_GLOBAL_REF_END -->
 # AGENTS - CMAIL
 
+Linha oficial de desenvolvimento e empacotamento: **`CUI`**, confirmada por
+Fábio em17/11/2026. O módulo inclui interface própria e adota o perfil CUI
+`cmail`, com snapshot versionado no wheel. `main` é linha anterior; alterações
+recebidas nela devem ser avaliadas e conciliadas em `CUI` antes de um novo corte.
+Trocar o checkout não instala o pacote nem altera provedores, contas ou serviços.
+
 Antes de desenvolver, revisar ou migrar, leia o README local, `../AGENTS.md` e
 os padrões canônicos do CServer.
 

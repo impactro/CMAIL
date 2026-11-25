@@ -1,5 +1,9 @@
 # CMAIL
 
+Linha oficial de desenvolvimento e empacotamento: **`CUI`**. O Webmail usa
+o perfil CUI `cmail` distribuído junto do módulo; ver [integração](docs/CUI.md).
+`main` preserva a linha anterior e não é a base do próximo corte.
+
 Na26.11.6b, a prévia de envio não vence por relógio: aprovação pertence à
 sequência/contexto mantidos pelo host. Claim continua unitário e por snapshot.
 
