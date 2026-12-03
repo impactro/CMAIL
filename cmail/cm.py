@@ -26,7 +26,7 @@ def describe() -> dict[str, object]:
              ]},
             {"id": "mailing", "name": "Listas e disparos", "description": "Gestão local de listas e envio com confirmação.",
              "skills": [{"path": skill("gerir-listas-email"), "operations": ["lists"]},
-                        {"path": skill("enviar-email"), "operations": ["send-prepare", "send-execute"]}]},
+                        {"path": skill("enviar-email"), "operations": ["agent-mail", "send-prepare", "send-execute"]}]},
         ],
         "operations": {
             "google-calendar": {"description": "Google Agenda: estado privado separado, eventos, disponibilidade e convites autorizados.", "argv": ["calendar"], "effects": ["read-files", "write-files", "network-read", "external-write-with-confirmation"]},

@@ -5,6 +5,12 @@ description: Preparar e executar envio unitário ou em lista pelo CMAIL com conf
 
 # Enviar E-mail
 
+Em instâncias com `config/mail.local.json`, a entrada padrão é
+`python -s -m cmail.agent prepare --input-json CAMINHO` e depois `execute`
+do mesmo módulo, com conta explícita no pedido. `agent-mail` do CM encaminha
+a essa rotina. Não usar `send-prepare` standalone nessa composição OAuth;
+não editar o `.env`. Templates/cadastro ficam no host; executor fica no CMAIL.
+
 Esta skill serve a CA/CAX e exige `Principal` validado com `mail.send`. Não use
 cookie, token de sessão web nem access token Microsoft como assertion. Nunca
 pule a prévia. Pela API Python, chame `prepare_send`; pela CLI local, use
