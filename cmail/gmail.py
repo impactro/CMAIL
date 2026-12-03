@@ -68,10 +68,13 @@ class GmailProvider:
 
     def folders(self) -> list[dict[str, object]]:
         value = self._call("GET", "/labels")
+        # labels.list omite contadores; ausência não significa caixa vazia.
+        labels = [self._call("GET", "/labels/" + urllib.parse.quote(str(item['id']), safe=''))
+                  for item in value.get("labels", []) if isinstance(item, dict) and item.get('id')]
         return [
             {"id": str(item.get("id") or ""), "name": str(item.get("name") or ""), "unread": int(item.get("messagesUnread") or 0),
              "canMoveTo": item.get("id") not in {"SENT", "DRAFT", "DRAFTS"}}
-            for item in value.get("labels", []) if isinstance(item, dict)
+            for item in labels
         ]
 
     def messages(self, folder: str, limit: int = 50) -> list[dict[str, object]]:

@@ -1,5 +1,12 @@
 # CMAIL
 
+Na26.12.3, contas e templates usam `python -m cmail.agent`; Google Agenda usa
+`python -m cmail.calendar`, com autorização separada. Código do consumidor
+FSND/ACAL incorporado ao módulo, sem executores em `tools/` dos agentes.
+Ver [CLI de e-mail](docs/agent-cli.md) e [calendário](docs/calendar.md).
+Contadores Gmail consultam os detalhes reais dos marcadores; configuração
+explícita do host não interpreta o `.env` do agente como standalone.
+
 Linha oficial de desenvolvimento e empacotamento: **`CUI`**. O Webmail usa
 o perfil CUI `cmail` distribuído junto do módulo; ver [integração](docs/CUI.md).
 `main` preserva a linha anterior e não é a base do próximo corte.
@@ -39,7 +46,7 @@ são aceites próprios de cada consumidor, não consequência de atualizar fonte
 
 `CMAIL` é o nome técnico do módulo independente que reúne webmail, leitura de
 pastas e mensagens, listas de destinatários e disparo controlado de e-mail.
-Versão do componente: CES `26.11.5f` (pacote Python `26.11.5.post5`).
+Versão do componente e pacote Python: `26.12.3`.
 
 Envio de novas mensagens aceita `cc` e `bcc` na API, CLI e Webmail, com
 prévia e confirmação dos três grupos. Veja [Cc e Bcc](docs/cc-bcc.md).

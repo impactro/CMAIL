@@ -1,3 +1,14 @@
+## 26.12.3 — Rotinas padrão de e-mail e calendário
+
+- Incorporadas as rotinas de contas/templates do FSND e Google Agenda/ACAL,
+  agora por `python -m cmail.agent` e `python -m cmail.calendar`.
+- Autorização de Calendar separada do e-mail; perfil Graph somente calendário
+  reutiliza a implementação existente com escopos próprios.
+- Contadores Gmail obtidos por labels.get; comandos CM de leitura usam
+  configuração explícita do host sem interpretar o .env da instância.
+- Aprovação conversacional fornecida pelo host via cmail.host_context;
+  CMAIL permanece independente do runtime CA e de identidades pessoais.
+
 ## 26.11.8a — Templates de distribuição no Windows
 
 Guard comum do CUI identifica templates por caminho/recibo normalizados,

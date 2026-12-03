@@ -5,6 +5,12 @@ description: Buscar, ler, resumir e organizar e-mails pela conta autenticada do 
 
 # Consultar E-mail
 
+Em agentes com `config/mail.local.json`, usar `python -s -m cmail.agent`
+na raiz da instância, com `--account` explícito. O comando `agent-mail` do CM
+encaminha à mesma rotina. Não usar a CLI standalone `list-messages` nesse
+cenário nem tentar adaptar o `.env` do agente: a API resolve owner e conta.
+Consultar `docs/agent-cli.md`. Não existe executor de e-mail em `tools/`.
+
 CMAIL oferece leitura de e-mail, contatos, listas e envio controlado como
 capacidades reutilizáveis. O agente consumidor define sua identidade, negócio,
 finalidade e escopo de atendimento; a conta efetiva vem da autenticação validada,

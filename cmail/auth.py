@@ -86,10 +86,12 @@ class MicrosoftAuthService:
         *,
         client_factory: OAuthClientFactory | None = None,
         clock: Callable[[], float] = time.monotonic,
+        scopes: tuple[str, ...] = MAIL_SCOPES,
     ) -> None:
         self.config = config
         self.store = store
         self.client_factory = client_factory or build_microsoft_client
+        self.scopes = tuple(scopes)
         self.clock = clock
         self._pending: dict[str, dict[str, object]] = {}
         self._lock = threading.RLock()
@@ -124,7 +126,7 @@ class MicrosoftAuthService:
         requested_state = MICROSOFT_STATE_PREFIX + secrets.token_urlsafe(24)
         try:
             flow = self.client_factory(self.config, cache_path).initiate_auth_code_flow(
-                scopes=list(MAIL_SCOPES),
+                scopes=list(self.scopes),
                 redirect_uri=self.config.microsoft_redirect_uri,
                 state=requested_state,
             )
@@ -247,7 +249,7 @@ class MicrosoftAuthService:
             accounts = client.get_accounts(username=identity["email"]) or client.get_accounts()
             # Unlike acquire_token_silent, this preserves OAuth error codes so
             # a temporary outage is not mistaken for a revoked authorization.
-            result = client.acquire_token_silent_with_error(list(MAIL_SCOPES), accounts[0]) if accounts else None
+            result = client.acquire_token_silent_with_error(list(self.scopes), accounts[0]) if accounts else None
         except Exception as exc:
             raise AuthenticationError("Não foi possível renovar a sessão Microsoft.") from exc
         if not result or not result.get("access_token"):

@@ -17,7 +17,11 @@ from helpers import config
 
 def test_gmail_exposes_trash_and_can_restore_to_inbox():
     provider = GmailProvider(Mock(), "synthetic")
-    provider._call = Mock(return_value={"labels": [{"id": "TRASH", "name": "TRASH"}, {"id": "SENT", "name": "SENT"}]})
+    provider._call = Mock(side_effect=lambda method, path, *args, **kwargs:
+        {"labels": [{"id": "TRASH", "name": "TRASH"}, {"id": "SENT", "name": "SENT"}]}
+        if path == '/labels' else
+        {"id": path.rsplit('/', 1)[-1], "name": path.rsplit('/', 1)[-1], "messagesUnread": 0}
+        if path.startswith('/labels/') else {})
     assert provider.folders()[0]["id"] == "TRASH"
     assert provider.folders()[0]["canMoveTo"] is True
     assert provider.folders()[1]["canMoveTo"] is False

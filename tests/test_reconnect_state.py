@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
-from cmail.auth import AuthenticationError, MicrosoftAuthService
+from cmail.auth import AuthenticationError, MicrosoftAuthService, MAIL_SCOPES
 from cmail.graph import MicrosoftGraphProvider
 from cmail.mail import MailError
 from cmail.service import MailService
@@ -17,6 +17,7 @@ from helpers import config
 def auth_stub(tmp_path, result=None, error=None):
     cache = tmp_path / 'protected-cache'; cache.write_bytes(b'synthetic')
     auth = object.__new__(MicrosoftAuthService)
+    auth.scopes = MAIL_SCOPES
     auth.store = Mock()
     auth.store.identity.return_value = {'email':'operator@example.test'}
     auth.store.connection.return_value = {'status':'authorized'}

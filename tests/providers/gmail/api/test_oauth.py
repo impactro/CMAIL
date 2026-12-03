@@ -27,6 +27,8 @@ def test_gmail_oauth_is_mandatory_and_bound_to_single_account(tmp_path):
             return 200, {"emailAddress": "pessoa@gmail.test"}
         if url.endswith("/labels"):
             return 200, {"labels": [{"id": "INBOX", "name": "Entrada", "messagesUnread": 2}]}
+        if url.endswith("/labels/INBOX"):
+            return 200, {"id": "INBOX", "name": "Entrada", "messagesUnread": 2}
         return 404, {}
     selected = gmail_config(tmp_path)
     auth = GoogleAuthService(selected, Store(selected.state_dir), requester=requester)

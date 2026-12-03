@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 import threading
 import webbrowser
 from pathlib import Path
@@ -39,6 +40,9 @@ def parser() -> argparse.ArgumentParser:
     prepare = actions.add_parser("send-prepare"); prepare.add_argument("--input-json", required=True)
     execute = actions.add_parser("send-execute"); execute.add_argument("--draft-id", required=True); execute.add_argument("--confirmation-token", required=True); execute.add_argument("--execute", action="store_true")
     actions.add_parser("serve")
+    for name, command in actions.choices.items():
+        if name in {"status", "list-folders", "list-messages"}:
+            command.add_argument("--from-host", action="store_true", help="Carrega referência administrativa explícita do host.")
     return value
 
 
@@ -102,12 +106,19 @@ def _serve(
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = parser().parse_args(argv)
+    selected = list(sys.argv[1:] if argv is None else argv)
+    if selected and selected[0] == "calendar":
+        from .calendar.google import main as calendar_main
+        return calendar_main(selected[1:])
+    if selected and selected[0] == "agent":
+        from .agent import main as agent_main
+        return agent_main(selected[1:])
+    args = parser().parse_args(selected)
     if args.action == "google-content-contract":
         from .api import CmailApi
         print(json.dumps(CmailApi.describe()["googleContent"], ensure_ascii=False, indent=2))
         return 0
-    if args.action == "check-config" and args.from_host:
+    if getattr(args, "from_host", False):
         reference = os.environ.get("CMAIL_CONFIG_FILE", "").strip()
         if not reference:
             raise ConfigError("CMAIL_CONFIG_FILE do host é obrigatório.")
