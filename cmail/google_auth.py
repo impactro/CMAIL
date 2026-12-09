@@ -310,7 +310,7 @@ class GoogleAuthService:
         connection = self.store.connection(identity_id)
         value = self._token_file(identity_id).load()
         if not connection or connection.get("status") != "authorized" or not value:
-            raise AuthenticationError("A conta Gmail precisa ser autorizada novamente.")
+            raise AuthenticationError("A conta Gmail precisa ser autorizada novamente.", requires_reconnect=True)
         if int(value.get("expires_at") or 0) > int(time.time()) + 60 and value.get("access_token"):
             return str(value["access_token"])
         body = urllib.parse.urlencode({
@@ -319,15 +319,33 @@ class GoogleAuthService:
             "refresh_token": str(value.get("refresh_token") or ""),
             "grant_type": "refresh_token",
         }).encode("ascii")
-        status, refreshed = self.requester(
-            "POST", GOOGLE_TOKEN, {"Content-Type": "application/x-www-form-urlencoded"}, body
-        )
-        if status >= 300 or not isinstance(refreshed, dict) or not refreshed.get("access_token"):
-            self.store.set_connection_status(identity_id, "reauthorize", "refresh-token")
-            raise AuthenticationError("A conta Gmail precisa ser autorizada novamente.")
+        try:
+            status, refreshed = self.requester(
+                "POST", GOOGLE_TOKEN, {"Content-Type": "application/x-www-form-urlencoded"}, body
+            )
+        except AuthenticationError:
+            self.store.set_connection_status(identity_id, "authorized", "refresh-transport")
+            raise AuthenticationError("Não foi possível renovar o Gmail agora; autorização preservada.") from None
+        error = refreshed.get("error") if isinstance(refreshed, dict) else None
+        error = error if isinstance(error, str) else ""
+        if status in {400, 401} and error == "invalid_grant":
+            self.store.set_connection_status(identity_id, "reauthorize", "refresh-invalid-grant")
+            raise AuthenticationError("A conta Gmail precisa ser autorizada novamente.", requires_reconnect=True)
+        if (status != 200 or not isinstance(refreshed, dict)
+                or not isinstance(refreshed.get("access_token"), str) or not refreshed["access_token"]):
+            reason = ("refresh-rate-limit" if status == 429 else
+                      "refresh-service" if status >= 500 else
+                      "refresh-client" if error in {"invalid_client", "unauthorized_client"} else
+                      "refresh-response")
+            self.store.set_connection_status(identity_id, "authorized", reason)
+            message = ("O Google recusou o cliente OAuth; revise a configuração do Gmail."
+                       if reason == "refresh-client" else
+                       "Não foi possível renovar o Gmail agora; autorização preservada.")
+            raise AuthenticationError(message)
         value.update(refreshed)
         value["expires_at"] = int(time.time()) + int(refreshed.get("expires_in") or 3600)
         self._token_file(identity_id).save(value)
+        self.store.set_connection_status(identity_id, "authorized")
         return str(value["access_token"])
 
     def logout(self, session_token: str) -> None:

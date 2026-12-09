@@ -1,5 +1,8 @@
 # CMAIL
 
+Na26.12.9, a renovação Gmail preserva a autorização em falhas temporárias ou
+de configuração; `invalid_grant` exige reconexão explícita. Sem retry automático.
+
 Na26.12.8.post1, `cmail.calendar create/edit --meet` gera Google Meet no próprio
 evento, reutiliza sala existente e informa geração pendente sem enviar convites.
 Veja [calendário](docs/calendar.md).
@@ -50,7 +53,7 @@ são aceites próprios de cada consumidor, não consequência de atualizar fonte
 
 `CMAIL` é o nome técnico do módulo independente que reúne webmail, leitura de
 pastas e mensagens, listas de destinatários e disparo controlado de e-mail.
-Versão do componente e pacote Python: `26.12.8.post1`.
+Versão do componente e pacote Python: `26.12.9`.
 
 Envio de novas mensagens aceita `cc` e `bcc` na API, CLI e Webmail, com
 prévia e confirmação dos três grupos. Veja [Cc e Bcc](docs/cc-bcc.md).

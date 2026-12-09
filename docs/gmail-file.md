@@ -1,5 +1,11 @@
 # Gmail Por Arquivo — 26.10.21a
 
+Renovação do vínculo Gmail Web: desde26.12.9, indisponibilidade, rate limit e
+erro do cliente OAuth não transformam um grant válido em reautorização.
+O erro `invalid_grant` exige reconexão explícita; os demais falham sem retry e
+preservam o grant, com código técnico sanitizado. Essa regra não migra nem
+reativa conexões já desautorizadas. Gmail Web e gmail-file são modos distintos.
+
 ## Transporte SMTP explícito
 
 Schema `1.3`, modo `gmail-file`, mantém os campos do schema `1.2` e exige

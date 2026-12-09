@@ -1,3 +1,12 @@
+## 26.12.9 — Renovação Gmail sem revogação indevida
+
+Falhas temporárias, rate limit, cliente OAuth recusado e respostas inválidas
+preservam a autorização e registram somente diagnóstico sanitizado. Somente
+`invalid_grant` exige novo consentimento; nenhum erro dispara retry automático.
+Renovação bem-sucedida conserva o refresh token quando o Google não fornece
+outro e limpa o diagnóstico. Grants já marcados para reconexão não são
+reativados silenciosamente. Cobertura sintética de renovação e erros HTTP.
+
 ## 26.12.8.post1 — Meet em evento já convidado
 
 `edit ID --meet` permite adicionar somente a sala a evento com convidados,
