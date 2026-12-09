@@ -104,6 +104,11 @@ def week_window(day):
 
 
 def event_summary(event):
+    conference = event.get("conferenceData", {})
+    meet_url = event.get("hangoutLink") or next((
+        point.get("uri") for point in conference.get("entryPoints", [])
+        if point.get("entryPointType") == "video"
+    ), None)
     return {
         "id": event["id"],
         "title": event.get("summary"),
@@ -115,6 +120,9 @@ def event_summary(event):
         "series_id": event.get("recurringEventId"),
         "location": event.get("location"),
         "url": event.get("htmlLink"),
+        "meet_url": meet_url,
+        "conference_status": conference.get("createRequest", {}).get("status", {}).get("statusCode")
+        or ("success" if meet_url else None),
     }
 
 
@@ -268,6 +276,15 @@ def guest_addresses(addresses):
     return [guests[key] for key in sorted(guests)]
 
 
+def meet_request(event_id):
+    """Uma solicitação estável por calendário/evento; nunca reutilizar outra sala."""
+    request_id = hashlib.sha256(f"cmail-meet:{PRIMARY}:{event_id}".encode("utf-8")).hexdigest()
+    return {"createRequest": {
+        "requestId": request_id,
+        "conferenceSolutionKey": {"type": "hangoutsMeet"},
+    }}
+
+
 def create_event(service, args):
     from googleapiclient.errors import HttpError
 
@@ -278,15 +295,19 @@ def create_event(service, args):
     guests = guest_addresses(args.invite)
     if guests:
         payload["attendees"] = guests
+    event_id = hashlib.sha256(args.request_id.encode("utf-8")).hexdigest()
+    if args.meet:
+        payload["conferenceData"] = meet_request(event_id)
     fingerprint = hashlib.sha256(
         json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
     ).hexdigest()
-    payload["id"] = hashlib.sha256(args.request_id.encode("utf-8")).hexdigest()
+    payload["id"] = event_id
     payload["extendedProperties"] = {"private": {"fsndRequestHash": fingerprint}}
     events = service.events()
     try:
         return events.insert(
-            calendarId=PRIMARY, body=payload, sendUpdates="all" if guests else "none"
+            calendarId=PRIMARY, body=payload, sendUpdates="all" if guests else "none",
+            **({"conferenceDataVersion": 1} if args.meet else {}),
         ).execute()
     except HttpError as error:
         if error.resp.status != 409:
@@ -302,7 +323,10 @@ def edit_event(service, args):
     payload = changes(args)
     events = service.events()
     existing = events.get(calendarId=PRIMARY, eventId=args.id).execute()
-    if existing.get("attendees"):
+    meet_only = args.meet and not payload and not any((
+        args.weekly, args.repeat, args.every, args.on, args.month_day, args.count, args.until,
+    ))
+    if existing.get("attendees") and not meet_only:
         raise ValueError("Edite eventos com convidados pelo Google Agenda.")
     if existing.get("status") == "cancelled" or not existing.get("etag"):
         raise ValueError("O evento não está disponível para edição.")
@@ -314,6 +338,18 @@ def edit_event(service, args):
         if sum(item.startswith("RRULE:") for item in existing_rules) > 1:
             raise ValueError("Edite esta série com várias regras pelo Google Agenda.")
         payload["recurrence"] = [rule, *(item for item in existing_rules if not item.startswith("RRULE:"))]
+    if args.meet:
+        conference = existing.get("conferenceData", {})
+        status = conference.get("createRequest", {}).get("status", {}).get("statusCode")
+        if status == "failure":
+            raise ValueError("O Google informou falha na geração do Meet; não repetir automaticamente.")
+        if not existing.get("hangoutLink") and not conference:
+            payload["conferenceData"] = meet_request(args.id)
+        elif conference.get("conferenceSolution", {}).get("key", {}).get("type") not in (None, "hangoutsMeet"):
+            raise ValueError("O evento já possui outra solução de videoconferência.")
+        elif not payload:
+            # Reconsultar pending ou reutilizar a sala existente não cria outra solicitação.
+            return existing
     if not payload:
         raise ValueError("Informe ao menos um campo para alterar.")
     return patch_event(events, args.id, existing["etag"], payload, "none")
@@ -339,7 +375,10 @@ def invite_guests(service, event_id, addresses):
 
 
 def patch_event(events, event_id, etag, payload, send_updates):
-    request = events.patch(calendarId=PRIMARY, eventId=event_id, body=payload, sendUpdates=send_updates)
+    request = events.patch(
+        calendarId=PRIMARY, eventId=event_id, body=payload, sendUpdates=send_updates,
+        **({"conferenceDataVersion": 1} if "conferenceData" in payload else {}),
+    )
     request.headers["If-Match"] = etag
     return request.execute()
 
@@ -375,6 +414,7 @@ def parse_args(argv=None):
             sub.add_argument("--" + field, required=required)
         sub.add_argument("--location")
         sub.add_argument("--show-as", choices=("free", "busy"))
+        sub.add_argument("--meet", action="store_true", help="Gerar Google Meet ou reutilizar a sala existente, sem convidar pessoas")
         pattern = sub.add_mutually_exclusive_group()
         pattern.add_argument("--weekly", action="store_true")
         pattern.add_argument("--repeat", choices=("daily", "weekly", "monthly", "yearly"))

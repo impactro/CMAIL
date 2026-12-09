@@ -1,3 +1,21 @@
+## 26.12.8.post1 — Meet em evento já convidado
+
+`edit ID --meet` permite adicionar somente a sala a evento com convidados,
+sem alterar participantes nem notificá-los. Outras edições preservam a
+restrição anterior. Skills destacam Google Meet e distinguem Google Calendar
+da agenda de automações CWH.
+
+## 26.12.8 — Google Meet no calendário
+
+- `create --meet` e `edit ID --meet` solicitam uma conferência no próprio
+  evento, com identificador estável e ETag na edição.
+- Salas existentes e solicitações pendentes são preservadas; retorno inclui
+  `meet_url` e `conference_status`, sem prometer link antes da confirmação.
+- Geração de sala não envia convite, não muda escopos e não mistura a
+  autorização Calendar com e-mail. Falha não dispara nova tentativa automática.
+- Skills padrão e orientação do consumidor atualizadas. Validação sintética,
+  sem criar reunião real ou notificar convidados.
+
 ## 26.12.3 — Rotinas padrão de e-mail e calendário
 
 - Incorporadas as rotinas de contas/templates do FSND e Google Agenda/ACAL,

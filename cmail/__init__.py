@@ -2,7 +2,7 @@
 
 from importlib import import_module
 
-__version__ = "26.12.3"
+__version__ = "26.12.8.post1"
 
 _EXPORTS = {
     'normalize_recipient_groups': ('recipient_fields', 'groups'),

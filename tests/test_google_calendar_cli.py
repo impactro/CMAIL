@@ -8,6 +8,113 @@ from cmail.calendar import google as agenda
 
 
 class GoogleAgendaTest(TestCase):
+    def test_meet_create_uses_stable_request_and_does_not_notify(self):
+        service = Mock()
+        args = agenda.parse_args([
+            "create", "--title", "Reunião", "--request-id", "meet-1", "--meet",
+            "--start", "2026-12-11T11:00", "--end", "2026-12-11T12:00",
+        ])
+        agenda.create_event(service, args)
+        first = service.events.return_value.insert.call_args.kwargs
+        agenda.create_event(service, args)
+        second = service.events.return_value.insert.call_args.kwargs
+        self.assertEqual(first, second)
+        self.assertEqual(first["conferenceDataVersion"], 1)
+        self.assertEqual(first["sendUpdates"], "none")
+        self.assertNotIn("attendees", first["body"])
+        self.assertNotEqual(agenda.meet_request("other"), first["body"]["conferenceData"])
+        self.assertEqual(first["body"]["conferenceData"]["createRequest"]["conferenceSolutionKey"],
+                         {"type": "hangoutsMeet"})
+
+    def test_meet_changes_creation_fingerprint(self):
+        service = Mock()
+        events = service.events.return_value
+        args = agenda.parse_args([
+            "create", "--title", "Reunião", "--request-id", "meet-1",
+            "--start", "2026-12-11T11:00", "--end", "2026-12-11T12:00",
+        ])
+        agenda.create_event(service, args)
+        previous = events.insert.call_args.kwargs["body"]
+        events.insert.return_value.execute.side_effect = HttpError(Mock(status=409, reason="Conflict"), b"{}")
+        events.get.return_value.execute.return_value = previous
+        args.meet = True
+        with self.assertRaises(ValueError):
+            agenda.create_event(service, args)
+
+    def test_meet_edit_only_adds_conference_with_etag(self):
+        service = Mock()
+        events = service.events.return_value
+        events.get.return_value.execute.return_value = {"id": "meeting", "etag": '"abc"'}
+        events.patch.return_value.headers = {}
+        agenda.edit_event(service, agenda.parse_args(["edit", "meeting", "--meet"]))
+        request = events.patch.call_args.kwargs
+        self.assertEqual(request["body"], {"conferenceData": agenda.meet_request("meeting")})
+        self.assertEqual(request["conferenceDataVersion"], 1)
+        self.assertEqual(request["sendUpdates"], "none")
+        self.assertEqual(events.patch.return_value.headers["If-Match"], '"abc"')
+
+    def test_meet_edit_reuses_existing_or_pending_without_writing(self):
+        for extra in [
+            {"hangoutLink": "https://meet.google.com/aaa-bbbb-ccc"},
+            {"conferenceData": {"createRequest": {"status": {"statusCode": "pending"}}}},
+        ]:
+            service = Mock()
+            event = {"id": "meeting", "etag": '"abc"', **extra}
+            service.events.return_value.get.return_value.execute.return_value = event
+            self.assertEqual(agenda.edit_event(service, agenda.parse_args(["edit", "meeting", "--meet"])), event)
+            service.events.return_value.patch.assert_not_called()
+
+    def test_meet_edit_preserves_existing_conference_when_changing_title(self):
+        service = Mock()
+        events = service.events.return_value
+        events.get.return_value.execute.return_value = {
+            "id": "meeting", "etag": '"abc"', "hangoutLink": "https://meet.google.com/aaa-bbbb-ccc",
+        }
+        events.patch.return_value.headers = {}
+        agenda.edit_event(service, agenda.parse_args(["edit", "meeting", "--meet", "--title", "Novo título"]))
+        self.assertEqual(events.patch.call_args.kwargs["body"], {"summary": "Novo título"})
+
+    def test_meet_edit_does_not_replace_failed_or_other_conference_or_notify_guests(self):
+        for extra in [
+            {"conferenceData": {"createRequest": {"status": {"statusCode": "failure"}}}},
+            {"conferenceData": {"conferenceSolution": {"key": {"type": "addOn"}}}},
+        ]:
+            service = Mock()
+            service.events.return_value.get.return_value.execute.return_value = {
+                "id": "meeting", "etag": '"abc"', **extra,
+            }
+            with self.assertRaises(ValueError):
+                agenda.edit_event(service, agenda.parse_args(["edit", "meeting", "--meet"]))
+            service.events.return_value.patch.assert_not_called()
+
+    def test_meet_only_edit_with_guests_does_not_change_or_notify_attendees(self):
+        service = Mock()
+        events = service.events.return_value
+        events.get.return_value.execute.return_value = {
+            "id": "meeting", "etag": '"abc"', "attendees": [{"email": "guest@example.com"}],
+        }
+        events.patch.return_value.headers = {}
+        agenda.edit_event(service, agenda.parse_args(["edit", "meeting", "--meet"]))
+        self.assertEqual(events.patch.call_args.kwargs["body"], {"conferenceData": agenda.meet_request("meeting")})
+        self.assertEqual(events.patch.call_args.kwargs["sendUpdates"], "none")
+        for options in (["--title", "Outro título"], ["--weekly"]):
+            with self.assertRaises(ValueError):
+                agenda.edit_event(service, agenda.parse_args(["edit", "meeting", "--meet", *options]))
+        self.assertEqual(events.patch.call_count, 1)
+
+    def test_meet_summary_reports_pending_failure_and_confirmed_url(self):
+        for status in ("pending", "failure"):
+            result = agenda.event_summary({"id": "meeting", "conferenceData": {
+                "createRequest": {"status": {"statusCode": status}},
+            }})
+            self.assertEqual(result["conference_status"], status)
+            self.assertIsNone(result["meet_url"])
+        result = agenda.event_summary({"id": "meeting", "conferenceData": {
+            "entryPoints": [{"entryPointType": "video", "uri": "https://meet.google.com/aaa-bbbb-ccc"}],
+        }})
+        self.assertEqual(result["conference_status"], "success")
+        self.assertEqual(result["meet_url"], "https://meet.google.com/aaa-bbbb-ccc")
+
     def test_week_goes_from_monday_until_following_monday(self):
         start, end = agenda.week_window(date(2026, 12, 6))
         self.assertEqual(start.isoformat(), "2026-11-30T00:00:00-03:00")

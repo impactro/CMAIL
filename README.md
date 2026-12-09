@@ -1,5 +1,9 @@
 # CMAIL
 
+Na26.12.8.post1, `cmail.calendar create/edit --meet` gera Google Meet no próprio
+evento, reutiliza sala existente e informa geração pendente sem enviar convites.
+Veja [calendário](docs/calendar.md).
+
 Na26.12.3, contas e templates usam `python -m cmail.agent`; Google Agenda usa
 `python -m cmail.calendar`, com autorização separada. Código do consumidor
 FSND/ACAL incorporado ao módulo, sem executores em `tools/` dos agentes.
@@ -46,7 +50,7 @@ são aceites próprios de cada consumidor, não consequência de atualizar fonte
 
 `CMAIL` é o nome técnico do módulo independente que reúne webmail, leitura de
 pastas e mensagens, listas de destinatários e disparo controlado de e-mail.
-Versão do componente e pacote Python: `26.12.3`.
+Versão do componente e pacote Python: `26.12.8.post1`.
 
 Envio de novas mensagens aceita `cc` e `bcc` na API, CLI e Webmail, com
 prévia e confirmação dos três grupos. Veja [Cc e Bcc](docs/cc-bcc.md).
